@@ -37,6 +37,11 @@ public class FakeBrowserSession implements BrowserSession {
     /** When set, BrickLink accepts a change but does not apply it. */
     public boolean ignoreWrites;
 
+    /** The forms posted to the Catalog Download page, in order. */
+    public final List<Map<String, String>> catalogForms = new ArrayList<>();
+    /** When set, what the Catalog Download page answers; otherwise a small catalog made from the form. */
+    public String catalogBody;
+
     @Override
     public FetchResult fetch(String url) {
         calls.add("fetch");
@@ -59,6 +64,30 @@ public class FakeBrowserSession implements BrowserSession {
         calls.add("postForm " + path(url));
         if (lotPagesSignedOut) {
             return new HttpResult(200, "https://identity.lego.com/en-US/login?code=SECRET", "<html>login</html>");
+        }
+        if (url.contains("/catalogDownload.asp")) {
+            catalogForms.add(new LinkedHashMap<>(form));
+            String body = catalogBody != null ? catalogBody : "2".equals(form.get("viewType"))
+                    ? """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <CATALOG>
+                       <ITEM>
+                          <CATEGORY>143</CATEGORY>
+                          <CATEGORYNAME>(Other)</CATEGORYNAME>
+                       </ITEM>
+                    </CATALOG>
+                    """
+                    : """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <CATALOG>
+                       <ITEM>
+                          <ITEMTYPE>%s</ITEMTYPE>
+                          <ITEMID>7750-1</ITEMID>
+                          <ITEMNAME>Færge &amp;#40;Ferry&amp;#41;</ITEMNAME>
+                       </ITEM>
+                    </CATALOG>
+                    """.formatted(form.get("itemType"));
+            return new HttpResult(200, url, body);
         }
         long lotId = Long.parseLong(form.get("n4InvID"));
         FakeLot lot = lots.get(lotId);
