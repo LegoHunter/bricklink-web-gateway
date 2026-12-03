@@ -3,8 +3,8 @@
 A small cluster service that owns one signed-in BrickLink website session, keeps it alive, and
 exposes task-level REST endpoints to other Lego Collection services.
 
-It exists for the two store-lot updates the official BrickLink REST API cannot do: the custom
-thumbnail image and the Extended Description.
+It exists for what the official BrickLink REST API cannot do: two store-lot updates (the custom
+thumbnail image and the Extended Description) and the catalog download (HOMELAB-174).
 
 Design: `00-workspace/context/bricklink-web-gateway/bricklink-web-gateway-design.md` in the
 workspace repository. Operations: [runbook.md](runbook.md).
@@ -13,7 +13,8 @@ workspace repository. Operations: [runbook.md](runbook.md).
 
 **Phase 2: lot operations.** On top of the session core (state, probe, keep-alive, session import),
 the service sets, replaces and deletes a lot's custom image and sets its Extended Description,
-behind the stockroom guard.
+behind the stockroom guard. It also downloads BrickLink's catalog files for the scheduled catalog
+refresh of `lego-data-ingress`.
 
 ## Endpoints
 
@@ -27,7 +28,12 @@ behind the stockroom guard.
 | `DELETE /lots/{lotId}/image` | Remove the custom image. Caller token. |
 | `GET /lots/{lotId}/extended-description` | The lot's Extended Description. Caller token. |
 | `PUT /lots/{lotId}/extended-description` | Set or replace it (JSON `{"extendedDescription": "..."}`; empty clears it). The answer carries the text as BrickLink stored it, which is HTML: `"` comes back as `&quot;`, a plain `&` as `&amp;`, a loose `<` or `>` as `&lt;` / `&gt;`, tags stay as sent, and CRLF becomes LF. Caller token. |
+| `GET /catalog/download?view=ITEMS&itemType=S` | BrickLink's catalog items of one item type (`S` sets, `G` gear, `B` books, and the other letters its Catalog Download page offers), with year, weight and dimensions, as the XML file that page gives a signed-in member. Read-only on BrickLink; the stockroom guard does not apply. Caller token. |
+| `GET /catalog/download?view=CATEGORIES` | BrickLink's catalog categories, as XML. Caller token. |
 | `GET /actuator/health`, `/actuator/info`, `/actuator/prometheus` | Health, build details and metrics. |
+
+The catalog download answers `503 SESSION_*` like the lot endpoints, `502 UNEXPECTED_PAGE` when
+BrickLink answers anything but a complete XML catalog, and `400 INVALID_REQUEST`.
 
 Lot errors: `503 SESSION_SIGNED_OUT` (a sign-in is needed: stop and retry later),
 `503 SESSION_RECOVERING` / `SESSION_UNKNOWN` (temporary), `409 LOT_GUARD_REFUSED`,
