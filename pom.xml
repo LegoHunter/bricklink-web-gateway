@@ -10,7 +10,7 @@
     </parent>
     <groupId>io.legohunter</groupId>
     <artifactId>bricklink-web-gateway</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>0.0.1</version>
     <name>BrickLink :: Web Gateway</name>
     <description>Holds one signed-in BrickLink website session and exposes it as task-level REST endpoints.</description>
 
