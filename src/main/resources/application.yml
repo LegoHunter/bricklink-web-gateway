@@ -28,6 +28,8 @@ bricklink:
     uri: https://api.bricklink.com/api/store/v1
   web-gateway:
     base-url: https://www.bricklink.com
+    # The sellers' stores. Only read: the Extended Description of another seller's lot.
+    store-base-url: https://store.bricklink.com
     # A page only a signed-in user can open. The probe and the keep-alive visit it.
     probe-path: /my.asp
     # Holds live session cookies: treat the directory as a secret. Each profile sets its own.

@@ -12,6 +12,7 @@ import io.legohunter.bricklink.webgateway.lot.LotExceptions.SessionUnavailableEx
 import io.legohunter.bricklink.webgateway.lot.LotExceptions.UnexpectedPageException;
 import io.legohunter.bricklink.webgateway.lot.LotExceptions.WriteNotAppliedException;
 import io.legohunter.bricklink.webgateway.session.SessionState;
+import io.legohunter.bricklink.webgateway.store.StoreLotService.StoreLotNotFoundException;
 import io.legohunter.bricklink.webgateway.session.StorageStateParser.InvalidSessionStateException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -59,6 +60,11 @@ public class ApiErrorHandler {
     @ExceptionHandler(LotNotFoundException.class)
     public ResponseEntity<ApiError> lotNotFound(LotNotFoundException e) {
         return error(HttpStatus.NOT_FOUND, "LOT_NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler(StoreLotNotFoundException.class)
+    public ResponseEntity<ApiError> storeLotNotFound(StoreLotNotFoundException e) {
+        return error(HttpStatus.NOT_FOUND, "STORE_LOT_NOT_FOUND", e.getMessage());
     }
 
     @ExceptionHandler(LotNotSupportedException.class)

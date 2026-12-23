@@ -22,6 +22,21 @@ public class FakeBrowserSession implements BrowserSession {
         public FilePart uploaded;
     }
 
+    /** A lot in another seller's store, as the fake BrickLink holds it. */
+    public static class FakeStoreLot {
+        public final String seller;
+        public final long storeId;
+        public final String extendedDescription;
+
+        public FakeStoreLot(String seller, long storeId, String extendedDescription) {
+            this.seller = seller;
+            this.storeId = storeId;
+            this.extendedDescription = extendedDescription;
+        }
+    }
+
+    private static final String STORE_ORIGIN = "https://store.bricklink.com";
+
     public FetchResult nextResult = new FetchResult(200, "https://www.bricklink.com/my.asp");
     public RuntimeException nextFailure;
     public List<CookieInfo> jar = new ArrayList<>();
@@ -36,6 +51,11 @@ public class FakeBrowserSession implements BrowserSession {
     public boolean lotPagesSignedOut;
     /** When set, BrickLink accepts a change but does not apply it. */
     public boolean ignoreWrites;
+
+    /** Lots in other sellers' stores, by lot id. */
+    public final Map<Long, FakeStoreLot> storeLots = new LinkedHashMap<>();
+    /** When set, the store host answers only the firewall's challenge. */
+    public boolean storeAnswersChallengeOnly;
 
     /** The forms posted to the Catalog Download page, in order. */
     public final List<Map<String, String>> catalogForms = new ArrayList<>();
@@ -56,7 +76,45 @@ public class FakeBrowserSession implements BrowserSession {
     @Override
     public HttpResult get(String url) {
         calls.add("get " + path(url));
+        if (url.startsWith(STORE_ORIGIN)) {
+            return storeAnswer(url);
+        }
         return page("<html>upload form</html>", url);
+    }
+
+    /** The store page states the store id in its script; the item detail call needs that id. */
+    private HttpResult storeAnswer(String url) {
+        if (storeAnswersChallengeOnly) {
+            return new HttpResult(202, url, "");
+        }
+        FakeStoreLot lot = storeLots.get(lotId(url));
+        if (url.contains("/ajax/clone/store/item.ajax")) {
+            java.util.regex.Matcher sid = java.util.regex.Pattern.compile("sid=(\\d+)").matcher(url);
+            if (lot == null || !sid.find() || Long.parseLong(sid.group(1)) != lot.storeId) {
+                return new HttpResult(200, url,
+                        "{\"returnCode\":-100,\"returnMessage\":\"SP Error : Item does not belong to seller\"}");
+            }
+            return new HttpResult(200, url, "{\"description\":\"short\",\"extDescription\":"
+                    + (lot.extendedDescription == null ? "null" : quote(lot.extendedDescription))
+                    + ",\"invID\":" + lotId(url) + ",\"returnCode\":0,\"returnMessage\":\"\"}");
+        }
+        String seller = url.substring(STORE_ORIGIN.length() + 1).replaceFirst("\\?.*", "");
+        FakeStoreLot store = storeLots.values().stream().filter(s -> s.seller.equalsIgnoreCase(seller)).findFirst()
+                .orElse(null);
+        if (store == null) {
+            return new HttpResult(200, url, "<html><body>Store not found</body></html>");
+        }
+        return new HttpResult(200, url, """
+                <html><script>
+                \tvar StoreFront = {};
+                \tStoreFront.store = {
+                \t\tname:\t\t\t'The Seller\\'s Store',
+                \t\tusername:\t\t'%s',
+                \t\tid:\t\t\t\t%d,
+                \t\tminBuy:\t\t\t'EUR 10.00'
+                \t};
+                </script></html>
+                """.formatted(store.seller, store.storeId));
     }
 
     @Override
@@ -177,7 +235,7 @@ public class FakeBrowserSession implements BrowserSession {
     }
 
     private static long lotId(String url) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("invID=(\\d+)").matcher(url);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:invID|itemID)=(\\d+)").matcher(url);
         if (!m.find()) {
             throw new IllegalArgumentException("no lot id in " + url);
         }
