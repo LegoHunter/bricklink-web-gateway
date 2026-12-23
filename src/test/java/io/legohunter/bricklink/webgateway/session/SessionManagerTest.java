@@ -31,7 +31,7 @@ class SessionManagerTest {
     private final MutableClock clock = new MutableClock(Instant.parse("2026-11-16T12:00:00Z"));
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final OperationQueue queue = new OperationQueue(Duration.ZERO, Duration.ofSeconds(10));
-    private final GatewayProperties properties = new GatewayProperties("https://www.bricklink.com", "/my.asp",
+    private final GatewayProperties properties = new GatewayProperties("https://www.bricklink.com", "https://store.bricklink.com", "/my.asp",
             Path.of("unused"), "", true, Duration.ZERO, Duration.ofMinutes(5), Duration.ofSeconds(10),
             Duration.ofSeconds(10), "", "", new GatewayProperties.KeepAlive(false, Duration.ofHours(1), Duration.ZERO),
             new GatewayProperties.Guard(false, "C"));

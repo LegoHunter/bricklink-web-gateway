@@ -4,7 +4,8 @@ A small cluster service that owns one signed-in BrickLink website session, keeps
 exposes task-level REST endpoints to other Lego Collection services.
 
 It exists for what the official BrickLink REST API cannot do: two store-lot updates (the custom
-thumbnail image and the Extended Description) and the catalog download (HOMELAB-174).
+thumbnail image and the Extended Description), the catalog download (HOMELAB-174) and reading the
+Extended Description of another seller's lot (HOMELAB-229).
 
 Design: `00-workspace/context/bricklink-web-gateway/bricklink-web-gateway-design.md` in the
 workspace repository. Operations: [runbook.md](runbook.md).
@@ -14,7 +15,8 @@ workspace repository. Operations: [runbook.md](runbook.md).
 **Phase 2: lot operations.** On top of the session core (state, probe, keep-alive, session import),
 the service sets, replaces and deletes a lot's custom image and sets its Extended Description,
 behind the stockroom guard. It also downloads BrickLink's catalog files for the scheduled catalog
-refresh of `lego-data-ingress`.
+refresh of `lego-data-ingress`, and reads the Extended Description of a competitor's lot for its
+pricing crawl.
 
 ## Endpoints
 
@@ -30,10 +32,19 @@ refresh of `lego-data-ingress`.
 | `PUT /lots/{lotId}/extended-description` | Set or replace it (JSON `{"extendedDescription": "..."}`; empty clears it). The answer carries the text as BrickLink stored it, which is HTML: `"` comes back as `&quot;`, a plain `&` as `&amp;`, a loose `<` or `>` as `&lt;` / `&gt;`, tags stay as sent, and CRLF becomes LF. Caller token. |
 | `GET /catalog/download?view=ITEMS&itemType=S` | BrickLink's catalog items of one item type (`S` sets, `G` gear, `B` books, and the other letters its Catalog Download page offers), with year, weight and dimensions, as the XML file that page gives a signed-in member. Read-only on BrickLink; the stockroom guard does not apply. Caller token. |
 | `GET /catalog/download?view=CATEGORIES` | BrickLink's catalog categories, as XML. Caller token. |
+| `GET /stores/{sellerUsername}/lots/{lotId}/extended-description` | The Extended Description of a lot in another seller's store, as BrickLink stores it (HTML; empty when the lot has none). Read-only on BrickLink; the stockroom guard does not apply and the state of the signed-in session is not checked. Caller token. |
 | `GET /actuator/health`, `/actuator/info`, `/actuator/prometheus` | Health, build details and metrics. |
 
 The catalog download answers `503 SESSION_*` like the lot endpoints, `502 UNEXPECTED_PAGE` when
 BrickLink answers anything but a complete XML catalog, and `400 INVALID_REQUEST`.
+
+The store read is two BrickLink requests: the seller's store page
+(`store.bricklink.com/<seller>?itemID=<lot>`), whose script states the seller's numeric id, and the
+store's item detail call (`/ajax/clone/store/item.ajax?invID=<lot>&sid=<id>`), which answers the
+text only when given that id. The store host sits behind the firewall's JavaScript challenge, which
+is why the browser makes them. It answers `404 STORE_LOT_NOT_FOUND` when the store does not have the
+lot (sold or removed), `502 UNEXPECTED_PAGE` when BrickLink answers anything but the store, and
+`400 INVALID_REQUEST` for a seller name that is not a BrickLink user name.
 
 Lot errors: `503 SESSION_SIGNED_OUT` (a sign-in is needed: stop and retry later),
 `503 SESSION_RECOVERING` / `SESSION_UNKNOWN` (temporary), `409 LOT_GUARD_REFUSED`,

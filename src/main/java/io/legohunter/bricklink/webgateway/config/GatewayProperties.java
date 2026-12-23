@@ -10,6 +10,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * Settings of the gateway, bound from {@code bricklink.web-gateway.*}.
  *
  * @param baseUrl            BrickLink website origin.
+ * @param storeBaseUrl       Origin of the sellers' stores, where the lots of other sellers are read.
  * @param probePath          A page only a signed-in user can open; the probe and the keep-alive visit it.
  * @param profileDir         Browser profile directory. It holds live session cookies: treat it as a secret.
  * @param browserChannel     Empty for Playwright's bundled Chromium (the cluster); {@code chrome} to use an
@@ -28,6 +29,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties(prefix = "bricklink.web-gateway")
 public record GatewayProperties(
         @DefaultValue("https://www.bricklink.com") String baseUrl,
+        @DefaultValue("https://store.bricklink.com") String storeBaseUrl,
         @DefaultValue("/my.asp") String probePath,
         @DefaultValue("./.bricklink-web-gateway/profile") Path profileDir,
         @DefaultValue("") String browserChannel,
@@ -71,7 +73,7 @@ public record GatewayProperties(
     /** Never print a token. */
     @Override
     public String toString() {
-        return "GatewayProperties[baseUrl=" + baseUrl + ", probePath=" + probePath + ", profileDir=" + profileDir
+        return "GatewayProperties[baseUrl=" + baseUrl + ", storeBaseUrl=" + storeBaseUrl + ", probePath=" + probePath + ", profileDir=" + profileDir
                 + ", browserChannel=" + browserChannel + ", headless=" + headless + ", adminToken="
                 + shown(adminToken) + ", callerToken=" + shown(callerToken) + ", keepAlive=" + keepAlive + ", guard=" + guard + "]";
     }
