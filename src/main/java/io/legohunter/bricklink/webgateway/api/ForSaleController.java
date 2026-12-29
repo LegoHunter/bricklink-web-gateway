@@ -63,7 +63,10 @@ public class ForSaleController {
         return forSale.page(itemId, color, cond, country, page);
     }
 
-    /** The reads since the gateway started and whether they are suspended. Open: it does not contact BrickLink. */
+    /**
+     * The state of the paced reads (this one and the wanted-list store read): the reads since the gateway
+     * started, the budget and whether they are suspended. Open: it does not contact BrickLink.
+     */
     @GetMapping("/catalog/for-sale/status")
     public ForSaleStatus status() {
         return forSale.status();

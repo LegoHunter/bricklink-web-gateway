@@ -50,14 +50,23 @@ bricklink:
       enabled: true
       interval: 60m
       initial-delay: 30s
-    # The for-sale read (the lots sellers offer of a catalog item). BrickLink refuses a client that asks
-    # too often, and after a burst it refused the whole home network for hours. So the gateway sets the
-    # pace: a pause of random length between min-gap and max-gap before each read, and after a refusal
-    # (HTTP 401, 403 or 429) no read at all for the suspension time.
+    # The paced reads: the for-sale read (the lots sellers offer of a catalog item) and the wanted-list
+    # reads (the items of a wanted list, the stores that have lots for it, and the lots one store has).
+    # BrickLink refuses a client that asks too often: the signed-in session was refused at its 121st
+    # for-sale read within 25 minutes, and after a burst BrickLink refused the whole home network for
+    # hours. So the gateway sets the pace and the amount, for all these reads together:
+    # - a pause of random length between min-gap and max-gap before each read;
+    # - at most "budget" reads within any budget-window, so that a refusal does not happen;
+    # - after a refusal all the same (HTTP 401, 403 or 429), no read at all for the suspension time.
+    # state-file keeps the suspension and the reads of the window across a restart. It is empty here
+    # (memory only); the kubernetes profile puts it on the persistent volume.
     for-sale:
       min-gap: 7s
       max-gap: 12s
       suspension: 12h
+      budget: 100
+      budget-window: 24h
+      state-file: ""
     # Largest lot image accepted. BrickLink turns away large files, and a replace has already deleted
     # the old image by then. The platform scales the primary photo to at most 2,000,000 bytes
     # (lego-imaging); this leaves half a megabyte of room above that.

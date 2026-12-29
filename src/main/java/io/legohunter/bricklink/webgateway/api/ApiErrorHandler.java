@@ -4,6 +4,7 @@ import io.legohunter.bricklink.webgateway.api.TokenAuthorizer.TokenException;
 import io.legohunter.bricklink.webgateway.browser.BrowserException;
 import io.legohunter.bricklink.webgateway.api.LotController.InvalidRequestException;
 import io.legohunter.bricklink.webgateway.browser.OperationQueue.GatewayBusyException;
+import io.legohunter.bricklink.webgateway.forsale.ForSaleExceptions.ForSaleBudgetSpentException;
 import io.legohunter.bricklink.webgateway.forsale.ForSaleExceptions.ForSaleRefusedException;
 import io.legohunter.bricklink.webgateway.forsale.ForSaleExceptions.ForSaleSuspendedException;
 import io.legohunter.bricklink.webgateway.lot.LotExceptions.GuardUnavailableException;
@@ -89,16 +90,22 @@ public class ApiErrorHandler {
         return error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", e.getMessage());
     }
 
-    /** BrickLink said no to a for-sale read. Callers stop: asking again makes BrickLink refuse for longer. */
+    /** BrickLink said no to a paced read. Callers stop: asking again makes BrickLink refuse for longer. */
     @ExceptionHandler(ForSaleRefusedException.class)
     public ResponseEntity<ApiError> forSaleRefused(ForSaleRefusedException e) {
         return error(HttpStatus.BAD_GATEWAY, "FOR_SALE_REFUSED", e.getMessage());
     }
 
-    /** For-sale reads are off after a refusal; BrickLink was not asked. Callers stop and retry after the time given. */
+    /** The paced reads are off after a refusal; BrickLink was not asked. Callers stop and retry after the time given. */
     @ExceptionHandler(ForSaleSuspendedException.class)
     public ResponseEntity<ApiError> forSaleSuspended(ForSaleSuspendedException e) {
         return error(HttpStatus.SERVICE_UNAVAILABLE, "FOR_SALE_SUSPENDED", e.getMessage());
+    }
+
+    /** The budget of the window is spent; BrickLink was not asked. Callers stop and retry after the time given. */
+    @ExceptionHandler(ForSaleBudgetSpentException.class)
+    public ResponseEntity<ApiError> forSaleBudgetSpent(ForSaleBudgetSpentException e) {
+        return error(HttpStatus.TOO_MANY_REQUESTS, "FOR_SALE_BUDGET_SPENT", e.getMessage());
     }
 
     @ExceptionHandler(GatewayBusyException.class)

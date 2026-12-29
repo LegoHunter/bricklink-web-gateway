@@ -71,6 +71,42 @@ public class FakeBrowserSession implements BrowserSession {
             + "{\"idInv\":2,\"strSellerUsername\":\"b\",\"n4Qty\":9,\"mDisplaySalePrice\":\"US $0.06\"}],"
             + "\"returnCode\":0,\"returnMessage\":\"OK\",\"errorTicket\":0,\"procssingTime\":20}";
 
+    /** The forms posted to the wanted-list store call, in order. */
+    public final List<Map<String, String>> wantedStoreForms = new ArrayList<>();
+    /** What the wanted-list store call answers. */
+    public int wantedStoreStatus = 200;
+    public String wantedStoreBody = "{\"result\":{\"missing_items\":[{\"idItem\":2594,\"idColor\":11,\"qtyUnavailable\":2}],"
+            + "\"stores\":[{\"invOrders\":["
+            + "{\"invID\":207312987,\"invNew\":\"N\",\"colorID\":11,\"itemID\":66721,\"invQty\":504,\"buyqty\":4,"
+            + "\"unitCostRaw\":\"0.4100\",\"filledFI\":[{\"wantedID\":1810779884,\"qty\":4}]},"
+            + "{\"invID\":313547441,\"invNew\":\"N\",\"colorID\":59,\"itemID\":166494,\"invQty\":51,\"buyqty\":1,"
+            + "\"unitCostRaw\":\"1.6100\",\"filledFI\":[{\"wantedID\":1810779923,\"qty\":1}]}],"
+            + "\"idStore\":1177319,\"nMatchingLotCnt\":2,\"idCountry\":\"US\",\"mMinBuy\":\"25.0000\"}],"
+            + "\"total_lots\":2},\"idStore\":1177319,\"cartMap\":{},\"returnCode\":0,\"returnMessage\":\"OK\"}";
+
+    /** The wanted-list items calls made, in order, as full URLs. */
+    public final List<String> wantedListUrls = new ArrayList<>();
+    /** What the wanted-list items call answers. */
+    public int wantedListStatus = 200;
+    public String wantedListBody = "{\"wantedItems\":["
+            + "{\"idWanted\":1810779756,\"idWantedMore\":17760711,\"itemNo\":\"3023\",\"typeItem\":\"P\","
+            + "\"wantedQty\":6,\"wantedQtyFilled\":0,\"wantedNew\":\"N\",\"wantedPrice\":0.0712,\"colorID\":5},"
+            + "{\"idWanted\":1810779757,\"idWantedMore\":17760711,\"itemNo\":\"2654\",\"typeItem\":\"P\","
+            + "\"wantedQty\":4,\"wantedQtyFilled\":0,\"wantedNew\":\"N\",\"wantedPrice\":0.0489,\"colorID\":11}],"
+            + "\"returnCode\":0,\"returnMessage\":\"OK\"}";
+
+    /** The forms posted to the wanted-list stores call, in order. */
+    public final List<Map<String, String>> wantedStoresForms = new ArrayList<>();
+    /** What the wanted-list stores call answers. */
+    public int wantedStoresStatus = 200;
+    public String wantedStoresBody = "{\"stores\":["
+            + "{\"idStore\":1177319,\"strStoreName\":\"A Store\",\"nMatchingItemCnt\":2,\"nMatchingInvQty\":555,"
+            + "\"idCountry\":\"US\",\"nFeedbackScore\":4321,\"mMinBuy\":\"25.0000\"},"
+            + "{\"idStore\":42,\"strStoreName\":\"B Store\",\"nMatchingItemCnt\":1,\"nMatchingInvQty\":9,"
+            + "\"idCountry\":\"DE\",\"nFeedbackScore\":880,\"mMinBuy\":\"0.0000\"}],"
+            + "\"wantedItems\":[{\"idWanted\":1810779756},{\"idWanted\":1810779757}],"
+            + "\"returnCode\":0,\"returnMessage\":\"OK\"}";
+
     @Override
     public FetchResult fetch(String url) {
         calls.add("fetch");
@@ -94,6 +130,13 @@ public class FakeBrowserSession implements BrowserSession {
                 return new HttpResult(200, "https://identity.lego.com/en-US/login?code=SECRET", "<html>login</html>");
             }
             return new HttpResult(forSaleStatus, url, forSaleStatus == 200 ? forSaleBody : "");
+        }
+        if (url.contains("/ajax/renovate/wanted/getWantedListItems.ajax")) {
+            if (lotPagesSignedOut) {
+                return new HttpResult(200, "https://identity.lego.com/en-US/login?code=SECRET", "<html>login</html>");
+            }
+            wantedListUrls.add(url);
+            return new HttpResult(wantedListStatus, url, wantedListStatus == 200 ? wantedListBody : "");
         }
         return page("<html>upload form</html>", url);
     }
@@ -138,6 +181,14 @@ public class FakeBrowserSession implements BrowserSession {
         calls.add("postForm " + path(url));
         if (lotPagesSignedOut) {
             return new HttpResult(200, "https://identity.lego.com/en-US/login?code=SECRET", "<html>login</html>");
+        }
+        if (url.contains("/ajax/renovate/wanted/getStoreItems.ajax")) {
+            wantedStoreForms.add(new LinkedHashMap<>(form));
+            return new HttpResult(wantedStoreStatus, url, wantedStoreStatus == 200 ? wantedStoreBody : "");
+        }
+        if (url.contains("/ajax/renovate/wanted/getStoreResult.ajax")) {
+            wantedStoresForms.add(new LinkedHashMap<>(form));
+            return new HttpResult(wantedStoresStatus, url, wantedStoresStatus == 200 ? wantedStoresBody : "");
         }
         if (url.contains("/catalogDownload.asp")) {
             catalogForms.add(new LinkedHashMap<>(form));

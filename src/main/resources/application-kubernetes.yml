@@ -25,3 +25,7 @@ bricklink:
   web-gateway:
     # The persistent volume (see kubernetes/base/deployment.yaml).
     profile-dir: /var/lib/bricklink-web-gateway/profile
+    for-sale:
+      # On the same volume as the profile, beside it: a restart or a deployment must not forget a
+      # suspension or the reads already sent today.
+      state-file: /var/lib/bricklink-web-gateway/paced-reads-state.json

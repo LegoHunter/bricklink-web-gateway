@@ -61,7 +61,9 @@ class DeploymentManifestTest {
         assertThat(pod.at("/volumes/2/persistentVolumeClaim/claimName").asText()).isEqualTo(APP + "-profile");
         assertThat(pod.at("/containers/0/volumeMounts/2/mountPath").asText()).isEqualTo("/var/lib/bricklink-web-gateway");
         assertThat(Files.readString(Path.of("src/main/resources/application-kubernetes.yml")))
-                .contains("profile-dir: /var/lib/bricklink-web-gateway/profile");
+                .contains("profile-dir: /var/lib/bricklink-web-gateway/profile")
+                // A suspension and the reads of the budget window must survive a restart too.
+                .contains("state-file: /var/lib/bricklink-web-gateway/paced-reads-state.json");
         assertThat(yaml("cluster-setup/profile-volume.yaml").at("/metadata/name").asText()).isEqualTo(APP + "-profile");
         assertThat(yaml("cluster-setup/profile-volume.yaml").at("/spec/accessModes/0").asText()).isEqualTo("ReadWriteOnce");
         // Comfortably above the browser's 50 MB cache ceiling.
