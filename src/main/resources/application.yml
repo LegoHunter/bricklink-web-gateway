@@ -50,6 +50,14 @@ bricklink:
       enabled: true
       interval: 60m
       initial-delay: 30s
+    # The for-sale read (the lots sellers offer of a catalog item). BrickLink refuses a client that asks
+    # too often, and after a burst it refused the whole home network for hours. So the gateway sets the
+    # pace: a pause of random length between min-gap and max-gap before each read, and after a refusal
+    # (HTTP 401, 403 or 429) no read at all for the suspension time.
+    for-sale:
+      min-gap: 7s
+      max-gap: 12s
+      suspension: 12h
     # Largest lot image accepted. BrickLink turns away large files, and a replace has already deleted
     # the old image by then. The platform scales the primary photo to at most 2,000,000 bytes
     # (lego-imaging); this leaves half a megabyte of room above that.

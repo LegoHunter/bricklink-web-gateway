@@ -33,10 +33,28 @@ pricing crawl.
 | `GET /catalog/download?view=ITEMS&itemType=S` | BrickLink's catalog items of one item type (`S` sets, `G` gear, `B` books, and the other letters its Catalog Download page offers), with year, weight and dimensions, as the XML file that page gives a signed-in member. Read-only on BrickLink; the stockroom guard does not apply. Caller token. |
 | `GET /catalog/download?view=CATEGORIES` | BrickLink's catalog categories, as XML. Caller token. |
 | `GET /stores/{sellerUsername}/lots/{lotId}/extended-description` | The Extended Description of a lot in another seller's store, as BrickLink stores it (HTML; empty when the lot has none). Read-only on BrickLink; the stockroom guard does not apply and the state of the signed-in session is not checked. Caller token. |
+| `GET /catalog/items/{itemId}/for-sale?color=11&condition=N&shipsTo=US&page=1` | One page of the lots sellers offer of a catalog item, as BrickLink's own for-sale call answers it (JSON; at most 500 lots a page, cheapest first; `total_count` says how many there are). `itemId` is BrickLink's internal number of the item, not its item number. `color`, `condition` (`N` or `U`) and `shipsTo` are optional filters. Read-only on BrickLink; the stockroom guard does not apply. The gateway sets the pace, so an answer can take 12 seconds and more. Caller token. |
+| `GET /catalog/for-sale/status` | The for-sale reads since the gateway started: how many BrickLink answered and refused, the last result, and until when reads are suspended. Does not contact BrickLink. Open. |
 | `GET /actuator/health`, `/actuator/info`, `/actuator/prometheus` | Health, build details and metrics. |
 
 The catalog download answers `503 SESSION_*` like the lot endpoints, `502 UNEXPECTED_PAGE` when
 BrickLink answers anything but a complete XML catalog, and `400 INVALID_REQUEST`.
+
+The for-sale read is one BrickLink request (`/ajax/clone/catalogifs.ajax`) with the session's
+cookies. BrickLink refuses a client that asks this call too often, and after a burst it refused every
+request from the home network for hours (2026-12-29). So the pace is the gateway's, not the caller's:
+
+- Before each read the gateway waits a pause of random length between `for-sale.min-gap` and
+  `for-sale.max-gap` (7 to 12 seconds) since the read before. Reads run one at a time, so several
+  callers, or a caller started twice, cannot go faster.
+- When BrickLink refuses a read (HTTP 401, 403 or 429) the answer is `502 FOR_SALE_REFUSED` and
+  for-sale reads are suspended for `for-sale.suspension` (12 hours). Until then the answer is
+  `503 FOR_SALE_SUSPENDED` and BrickLink is not asked. A caller stops on either; a refusal is never
+  an empty list.
+- An item nobody sells is `200` with `total_count` 0. Anything else than a for-sale list is
+  `502 UNEXPECTED_PAGE`. The read needs the signed-in session: `503 SESSION_*` otherwise.
+- The suspension is kept in memory. A restart clears it; if BrickLink still refuses, the first read
+  afterwards sets it again.
 
 The store read is two BrickLink requests: the seller's store page
 (`store.bricklink.com/<seller>?itemID=<lot>`), whose script states the seller's numeric id, and the

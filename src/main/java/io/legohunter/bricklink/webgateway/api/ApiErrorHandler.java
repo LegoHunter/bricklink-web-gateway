@@ -4,6 +4,8 @@ import io.legohunter.bricklink.webgateway.api.TokenAuthorizer.TokenException;
 import io.legohunter.bricklink.webgateway.browser.BrowserException;
 import io.legohunter.bricklink.webgateway.api.LotController.InvalidRequestException;
 import io.legohunter.bricklink.webgateway.browser.OperationQueue.GatewayBusyException;
+import io.legohunter.bricklink.webgateway.forsale.ForSaleExceptions.ForSaleRefusedException;
+import io.legohunter.bricklink.webgateway.forsale.ForSaleExceptions.ForSaleSuspendedException;
 import io.legohunter.bricklink.webgateway.lot.LotExceptions.GuardUnavailableException;
 import io.legohunter.bricklink.webgateway.lot.LotExceptions.LotGuardRefusedException;
 import io.legohunter.bricklink.webgateway.lot.LotExceptions.LotNotFoundException;
@@ -85,6 +87,18 @@ public class ApiErrorHandler {
     @ExceptionHandler(InvalidRequestException.class)
     public ResponseEntity<ApiError> invalidRequest(InvalidRequestException e) {
         return error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", e.getMessage());
+    }
+
+    /** BrickLink said no to a for-sale read. Callers stop: asking again makes BrickLink refuse for longer. */
+    @ExceptionHandler(ForSaleRefusedException.class)
+    public ResponseEntity<ApiError> forSaleRefused(ForSaleRefusedException e) {
+        return error(HttpStatus.BAD_GATEWAY, "FOR_SALE_REFUSED", e.getMessage());
+    }
+
+    /** For-sale reads are off after a refusal; BrickLink was not asked. Callers stop and retry after the time given. */
+    @ExceptionHandler(ForSaleSuspendedException.class)
+    public ResponseEntity<ApiError> forSaleSuspended(ForSaleSuspendedException e) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "FOR_SALE_SUSPENDED", e.getMessage());
     }
 
     @ExceptionHandler(GatewayBusyException.class)

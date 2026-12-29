@@ -62,6 +62,15 @@ public class FakeBrowserSession implements BrowserSession {
     /** When set, what the Catalog Download page answers; otherwise a small catalog made from the form. */
     public String catalogBody;
 
+    /** The for-sale calls made, in order, as full URLs. */
+    public final List<String> forSaleUrls = new ArrayList<>();
+    /** What the for-sale call answers. */
+    public int forSaleStatus = 200;
+    public String forSaleBody = "{\"total_count\":2,\"idColor\":11,\"rpp\":500,\"pi\":1,\"list\":["
+            + "{\"idInv\":1,\"strSellerUsername\":\"a\",\"n4Qty\":5,\"mDisplaySalePrice\":\"US $0.05\"},"
+            + "{\"idInv\":2,\"strSellerUsername\":\"b\",\"n4Qty\":9,\"mDisplaySalePrice\":\"US $0.06\"}],"
+            + "\"returnCode\":0,\"returnMessage\":\"OK\",\"errorTicket\":0,\"procssingTime\":20}";
+
     @Override
     public FetchResult fetch(String url) {
         calls.add("fetch");
@@ -78,6 +87,13 @@ public class FakeBrowserSession implements BrowserSession {
         calls.add("get " + path(url));
         if (url.startsWith(STORE_ORIGIN)) {
             return storeAnswer(url);
+        }
+        if (url.contains("/ajax/clone/catalogifs.ajax")) {
+            forSaleUrls.add(url);
+            if (lotPagesSignedOut) {
+                return new HttpResult(200, "https://identity.lego.com/en-US/login?code=SECRET", "<html>login</html>");
+            }
+            return new HttpResult(forSaleStatus, url, forSaleStatus == 200 ? forSaleBody : "");
         }
         return page("<html>upload form</html>", url);
     }
