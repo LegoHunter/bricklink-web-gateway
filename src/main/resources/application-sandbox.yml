@@ -21,3 +21,13 @@ bricklink:
   web-gateway:
     guard:
       stockroom-id: C
+    # A test of the pace of the paced reads, in SANDBOX only (the owner's decision of 2026-12-30):
+    # one read every 17 to 23 seconds, about as fast as a person looking up piece prices by hand,
+    # and room for 500 reads within 24 hours. application.yml has the values every other environment
+    # runs with (7 to 12 seconds, 100 reads). BrickLink refused the 121st read at that faster pace;
+    # the test asks whether the slower pace gets more reads through. A refusal still suspends the
+    # reads for the suspension time.
+    for-sale:
+      min-gap: 17s
+      max-gap: 23s
+      budget: 500

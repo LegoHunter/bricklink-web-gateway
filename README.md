@@ -70,6 +70,10 @@ gateway's, not the caller's:
 - The suspension and the reads of the window are kept in `for-sale.state-file` (in the cluster: on the
   profile volume), so a restart or a deployment does not open the gate. If that file cannot be read,
   the reads start suspended. Without a state file (a developer PC) they are kept in memory only.
+- SANDBOX runs a test of the pace since 2026-12-30 (`application-sandbox.yml`): a pause of 17 to 23
+  seconds and a budget of 500 reads within 24 hours. It asks whether BrickLink lets more than 120
+  reads through at about the pace of a person looking up prices by hand. DEV and PROD keep the
+  values above.
 
 The store read is two BrickLink requests: the seller's store page
 (`store.bricklink.com/<seller>?itemID=<lot>`), whose script states the seller's numeric id, and the
